@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: signalsentry-postgres
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    ports:
+      - "127.0.0.1:5432:5432"
+
+    volumes:
+      - signalsentry-postgres-data:/var/lib/postgresql/data
+
+    shm_size: 256mb
+    mem_limit: 1g
+    cpus: 1.0
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  signalsentry-postgres-data:
