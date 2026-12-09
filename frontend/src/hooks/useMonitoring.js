@@ -19,11 +19,11 @@ export function useCheckDevice() {
 
   return useMutation({
     mutationFn: checkDevice,
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({
+    onSuccess: async (data) => {
+      await queryClient.invalidateQueries({
         queryKey: ['monitoring-history', data.device_id],
       })
-      queryClient.invalidateQueries({
+      await queryClient.invalidateQueries({
         queryKey: ['devices'],
       })
     },

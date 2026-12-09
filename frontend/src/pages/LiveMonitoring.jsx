@@ -36,6 +36,7 @@ export default function LiveMonitoring() {
     data: devices = [],
     isLoading: devicesLoading,
     isError: devicesError,
+    error: devicesQueryError,
   } = useDevices()
 
   const selectedDevice = devices.find(
@@ -46,6 +47,7 @@ export default function LiveMonitoring() {
     data: history = [],
     isLoading: historyLoading,
     isError: historyError,
+    error: historyQueryError,
     refetch,
     isFetching,
   } = useDeviceHistory(selectedDeviceId)
@@ -83,7 +85,7 @@ export default function LiveMonitoring() {
 
           <button
             onClick={handleCheck}
-            disabled={!selectedDeviceId || checkMutation.isPending}
+            disabled={!selectedDeviceId || checkMutation.isPending || historyLoading}
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw
@@ -97,7 +99,7 @@ export default function LiveMonitoring() {
 
         {devicesError && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            Unable to load devices from the API.
+            {devicesQueryError?.response?.data?.detail || devicesQueryError?.message || 'Please try again.'}
           </div>
         )}
 
@@ -140,13 +142,13 @@ export default function LiveMonitoring() {
           <>
             {historyError && (
               <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                Unable to load monitoring history.
+                {historyQueryError?.response?.data?.detail || historyQueryError?.message || 'Please try again.'}
               </div>
             )}
 
             {checkMutation.isError && (
               <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                Device check failed. Please try again.
+                {checkMutation.error?.response?.data?.detail || checkMutation.error?.message || 'Please try again.'}
               </div>
             )}
 
