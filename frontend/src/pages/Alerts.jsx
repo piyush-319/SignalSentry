@@ -1,5 +1,9 @@
-import { getAlertCorrelations } from '@/services/alertService'
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
+import {
+  useAlerts,
+  useAlertCorrelations,
+  useResolveAlert,
+} from '@/hooks/useAlerts'
 import {
   Activity,
   AlertTriangle,
@@ -10,7 +14,6 @@ import {
 } from 'lucide-react'
 
 import DashboardLayout from '@/components/layout/DashboardLayout'
-import { getAlerts, resolveAlert } from '@/services/alertService'
 
 function StatCard({ title, value, icon: Icon, color }) {
   return (
@@ -55,79 +58,37 @@ function StatusBadge({ status }) {
 }
 
 export default function Alerts() {
-  const [alerts, setAlerts] = useState([])
   const [statusFilter, setStatusFilter] = useState('all')
   const [severityFilter, setSeverityFilter] = useState('all')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [resolvingId, setResolvingId] = useState(null)
-  const [correlations, setCorrelations] = useState([])
-  const [correlationError, setCorrelationError] = useState('')
-  const [correlationLoading, setCorrelationLoading] = useState(true)
-  const loadAlerts = useCallback(async () => {
-    setLoading(true)
-    setError('')
 
-    try {
-      const params = {}
+  const alertsQuery = useAlerts(statusFilter, severityFilter)
+  const correlationsQuery = useAlertCorrelations()
+  const resolveMutation = useResolveAlert()
 
-      if (statusFilter !== 'all') params.status = statusFilter
-      if (severityFilter !== 'all') params.severity = severityFilter
+  const alerts = alertsQuery.data ?? []
+  const correlations = correlationsQuery.data ?? []
 
-      const data = await getAlerts(params)
-      setAlerts(data)
-    } catch (err) {
-      setError(err.response?.data?.detail || err.message || 'Unable to load alerts')
-    } finally {
-      setLoading(false)
-    }
-  }, [statusFilter, severityFilter])
- const loadCorrelations = useCallback(async () => {
-  setCorrelationLoading(true)
-  setCorrelationError('')
+  const loading = alertsQuery.isLoading
+  const correlationLoading = correlationsQuery.isLoading
+  const error =
+    resolveMutation.error?.response?.data?.detail ||
+    resolveMutation.error?.message ||
+    alertsQuery.error?.response?.data?.detail ||
+    alertsQuery.error?.message ||
+    ''
 
-  try {
-    const data = await getAlertCorrelations()
-    setCorrelations(data)
-  } catch (err) {
-    setCorrelationError(
-      err.response?.data?.detail ||
-      err.message ||
-      'Unable to load correlated incidents'
-    )
-  } finally {
-    setCorrelationLoading(false)
+  const correlationError =
+    correlationsQuery.error?.response?.data?.detail ||
+    correlationsQuery.error?.message ||
+    ''
+
+  const handleResolve = (alertId) => {
+    resolveMutation.mutate(alertId)
   }
-}, [])
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      loadAlerts()
-    }, 0)
-
-    return () => clearTimeout(timer)
-  }, [loadAlerts])
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      loadCorrelations()
-    }, 0)
-
-    return () => clearTimeout(timer)
-  }, [loadCorrelations])
-
-  const handleResolve = async (alertId) => {
-    setResolvingId(alertId)
-    setError('')
-
-    try {
-      await resolveAlert(alertId)
-      await loadAlerts()
-    } catch (err) {
-      setError(err.response?.data?.detail || err.message || 'Unable to resolve alert')
-    } finally {
-      setResolvingId(null)
-    }
+  const handleRefresh = () => {
+    alertsQuery.refetch()
+    correlationsQuery.refetch()
   }
 
   const openCount = alerts.filter((alert) => alert.status === 'open').length
@@ -149,14 +110,11 @@ export default function Alerts() {
           </div>
 
           <button
-          onClick={() => {
-           loadAlerts()
-           loadCorrelations()
-          }}
-          disabled={loading || correlationLoading}
+          onClick={handleRefresh}
+          disabled={alertsQuery.isFetching || correlationsQuery.isFetching}
 	  className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 shadow-sm hover:bg-slate-50 disabled:opacity-50"
           >
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+            <RefreshCw size={16} className={alertsQuery.isFetching || correlationsQuery.isFetching ? 'animate-spin' : ''} />
             Refresh
           </button>
         </section>
@@ -406,10 +364,10 @@ export default function Alerts() {
                         {alert.status === 'open' ? (
                           <button
                             onClick={() => handleResolve(alert.id)}
-                            disabled={resolvingId === alert.id}
+                            disabled={resolveMutation.isPending && resolveMutation.variables === alert.id}
                             className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
                           >
-                            {resolvingId === alert.id ? 'Resolving...' : 'Resolve'}
+                            {resolveMutation.isPending && resolveMutation.variables === alert.id ? 'Resolving...' : 'Resolve'}
                           </button>
                         ) : (
                           <span className="text-xs text-slate-400">Completed</span>
