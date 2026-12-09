@@ -38,12 +38,15 @@ export default function DevOps() {
     data,
     isLoading,
     isError,
+    error,
     isFetching,
     refetch,
   } = useQuery({
     queryKey: ['devops-docker'],
     queryFn: getDockerStatus,
     refetchInterval: 30000,
+    staleTime: 15000,
+    retry: 1,
   })
 
   const containers = data?.container_details ?? []
@@ -85,7 +88,7 @@ export default function DevOps() {
         {/* Error */}
         {isError && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            Unable to load Docker information. Check the backend connection.
+            {error?.response?.data?.detail || error?.message || 'Unable to load Docker information. Check the backend connection.'}
           </div>
         )}
 
