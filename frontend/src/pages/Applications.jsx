@@ -28,7 +28,7 @@ const initialForm = {
 }
 
 export default function Applications() {
-  const { data: applications = [], isLoading, isError, error, refetch } =
+  const { data: applications = [], isLoading, isFetching, isError, error, refetch } =
     useApplications()
 
   const createMutation = useCreateApplication()
@@ -47,6 +47,7 @@ export default function Applications() {
     data: history = [],
     isLoading: historyLoading,
     isError: historyError,
+    error: historyQueryError,
   } = useApplicationHistory(selectedId)
 
   const closeForm = () => {
@@ -231,10 +232,11 @@ export default function Applications() {
 
               <button
                 onClick={() => refetch()}
-                className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
+                disabled={isFetching}
+                className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                 title="Refresh applications"
               >
-                <RefreshCw size={18} />
+                <RefreshCw size={18} className={isFetching ? 'animate-spin' : ''} />
               </button>
             </div>
           </div>
@@ -385,7 +387,7 @@ export default function Applications() {
               </div>
             ) : historyError ? (
               <div className="p-8 text-center text-sm text-red-600">
-                Failed to load monitoring history.
+                Failed to load monitoring history: {historyQueryError?.message || 'Please try again.'}
               </div>
             ) : history.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">
