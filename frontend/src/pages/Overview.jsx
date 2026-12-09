@@ -12,6 +12,9 @@ import {
 
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { useDevices } from '@/hooks/useDevices'
+import { useAlerts } from '@/hooks/useAlerts'
+import { useQueries } from '@tanstack/react-query'
+import { getDeviceHistory } from '@/services/monitoringService'
 
 import { lazy, Suspense } from 'react'
 
@@ -24,24 +27,6 @@ import {
 const OverviewCharts = lazy(() => import('@/components/dashboard/OverviewCharts'))
 
 import { Badge } from '@/components/ui/badge'
-
-const incidents = [
-  {
-    title: 'Example Web Server unreachable',
-    time: '12 minutes ago',
-    severity: 'Critical',
-  },
-  {
-    title: 'Elevated network latency',
-    time: '38 minutes ago',
-    severity: 'Warning',
-  },
-  {
-    title: 'Monitoring service recovered',
-    time: '1 hour ago',
-    severity: 'Info',
-  },
-]
 
 function StatCard({ title, value, subtitle, icon: Icon, trend, color }) {
   return (
@@ -88,10 +73,55 @@ function SectionHeading({ title, description, action }) {
 export default function Overview() {
   const {
     data: devices = [],
-    isLoading,
-    isError,
-    error,
+    isLoading: devicesLoading,
+    isError: devicesError,
+    error: devicesQueryError,
   } = useDevices()
+
+  const alertsQuery = useAlerts('all', 'all')
+  const alerts = alertsQuery.data ?? []
+
+  const deviceHistoryQueries = useQueries({
+    queries: devices.map((device) => ({
+      queryKey: ['monitoring-history', device.id],
+      queryFn: () => getDeviceHistory(device.id, 50),
+      enabled: device.is_enabled,
+      staleTime: 30000,
+      refetchInterval: 60000,
+    })),
+  })
+
+  const latestMeasurements = devices.map((device, index) => ({
+    device,
+    measurement: deviceHistoryQueries[index]?.data?.[0] ?? null,
+  }))
+
+  const onlineCount = latestMeasurements.filter(
+    ({ device, measurement }) =>
+      device.is_enabled && measurement?.status === 'online'
+  ).length
+
+  const offlineCount = latestMeasurements.filter(
+    ({ device, measurement }) =>
+      device.is_enabled && measurement?.status === 'offline'
+  ).length
+
+  const activeIncidentCount = alerts.filter(
+    (alert) => alert.status === 'open'
+  ).length
+
+  const recentAlerts = [...alerts]
+    .sort((a, b) => new Date(b.started_at) - new Date(a.started_at))
+    .slice(0, 4)
+
+  const formatAlertTime = (value) => {
+    if (!value) return 'Time unavailable'
+
+    return new Date(value).toLocaleString([], {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    })
+  }
 
   return (
     <DashboardLayout>
@@ -103,8 +133,8 @@ export default function Overview() {
               <h1 className="text-2xl font-bold text-slate-800">
                 Network Overview
               </h1>
-              <Badge className="border-violet-200 bg-violet-50 text-violet-700">
-                Demo Preview
+              <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">
+                Live Data
               </Badge>
             </div>
             <p className="mt-1 text-sm text-slate-500">
@@ -129,15 +159,19 @@ export default function Overview() {
                 Monitoring Dashboard
               </h2>
               <p className="mt-2 text-sm text-slate-300">
-                Device inventory is connected to the live backend API.
+                Live device measurements and incident data from the backend.
               </p>
             </div>
 
             <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/10 px-5 py-4">
               <CheckCircle2 className="text-emerald-300" size={27} />
               <div>
-                <p className="text-lg font-bold">API Connected</p>
-                <p className="text-xs text-slate-300">Backend device service</p>
+                <p className="text-lg font-bold">
+                  {devicesError || alertsQuery.isError ? 'API Error' : 'Live Backend'}
+                </p>
+                <p className="text-xs text-slate-300">
+                  Device and alert monitoring
+                </p>
               </div>
             </div>
           </div>
@@ -146,37 +180,40 @@ export default function Overview() {
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             title="Total Devices"
-            value="25"
-            subtitle="Demo metric"
+            value={devices.length}
+            subtitle="Registered devices"
             icon={Network}
             color="bg-violet-50 text-violet-600"
           />
           <StatCard
             title="Online Devices"
-            value="22"
-            subtitle="Demo metric"
-            trend="88%"
+            value={onlineCount}
+            subtitle="Latest successful checks"
             icon={Wifi}
             color="bg-emerald-50 text-emerald-600"
           />
           <StatCard
             title="Offline Devices"
-            value="3"
-            subtitle="Demo metric"
+            value={offlineCount}
+            subtitle="Latest failed checks"
             icon={ShieldAlert}
             color="bg-rose-50 text-rose-600"
           />
           <StatCard
             title="Active Incidents"
-            value="2"
-            subtitle="Demo metric"
+            value={activeIncidentCount}
+            subtitle="Currently open alerts"
             icon={Activity}
             color="bg-amber-50 text-amber-600"
           />
         </section>
 
         <Suspense fallback={<div className="h-64 rounded-xl border border-slate-200 bg-white" />}>
-          <OverviewCharts />
+          <OverviewCharts
+            measurements={deviceHistoryQueries.flatMap(
+              (query) => query.data ?? []
+            )}
+          />
         </Suspense>
 
         <section className="grid grid-cols-1 gap-5 xl:grid-cols-3">
@@ -190,13 +227,13 @@ export default function Overview() {
             </CardHeader>
 
             <CardContent className="overflow-x-auto">
-              {isLoading ? (
+              {devicesLoading ? (
                 <p className="py-8 text-center text-sm text-slate-500">
                   Loading devices...
                 </p>
-              ) : isError ? (
+              ) : devicesError ? (
                 <p className="py-8 text-center text-sm text-rose-600">
-                  Unable to load devices: {error?.message || 'API error'}
+                  Unable to load devices: {devicesQueryError?.message || 'API error'}
                 </p>
               ) : devices.length === 0 ? (
                 <p className="py-8 text-center text-sm text-slate-500">
@@ -214,7 +251,7 @@ export default function Overview() {
                   </thead>
 
                   <tbody>
-                    {devices.map((device) => (
+                    {latestMeasurements.map(({ device, measurement }) => (
                       <tr
                         key={device.id}
                         className="border-b border-slate-50 last:border-0"
@@ -252,7 +289,9 @@ export default function Overview() {
                         </td>
 
                         <td className="py-4 text-xs text-slate-500">
-                          Not available yet
+                          {measurement?.latency_ms != null
+                            ? `${measurement.latency_ms.toFixed(2)} ms`
+                            : 'No data'}
                         </td>
                       </tr>
                     ))}
@@ -266,36 +305,46 @@ export default function Overview() {
             <CardHeader>
               <SectionHeading
                 title="Recent Activity"
-                description="Sample network events"
+                description="Latest incidents from the alert service"
               />
             </CardHeader>
 
             <CardContent>
               <div className="space-y-5">
-                {incidents.map((incident, index) => (
-                  <div key={index} className="flex gap-3">
-                    <div className="mt-1">
-                      {incident.severity === 'Critical' ? (
-                        <ShieldAlert className="text-rose-500" size={18} />
-                      ) : incident.severity === 'Warning' ? (
-                        <Activity className="text-amber-500" size={18} />
-                      ) : (
-                        <CheckCircle2 className="text-emerald-500" size={18} />
-                      )}
+                {alertsQuery.isLoading ? (
+                  <p className="text-xs text-slate-500">Loading recent activity...</p>
+                ) : alertsQuery.isError ? (
+                  <p className="text-xs text-rose-600">
+                    Unable to load alerts: {alertsQuery.error?.message || 'API error'}
+                  </p>
+                ) : recentAlerts.length === 0 ? (
+                  <p className="text-xs text-slate-500">No incidents recorded yet.</p>
+                ) : (
+                  recentAlerts.map((alert) => (
+                    <div key={alert.id} className="flex gap-3">
+                      <div className="mt-1">
+                        {alert.severity === 'critical' ? (
+                          <ShieldAlert className="text-rose-500" size={18} />
+                        ) : alert.severity === 'warning' ? (
+                          <Activity className="text-amber-500" size={18} />
+                        ) : (
+                          <CheckCircle2 className="text-emerald-500" size={18} />
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold text-slate-700">
+                          {alert.title}
+                        </p>
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          {formatAlertTime(alert.started_at)}
+                        </p>
+                        <p className="mt-2 text-[10px] font-semibold uppercase text-slate-400">
+                          {alert.severity} · {alert.status}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs font-semibold text-slate-700">
-                        {incident.title}
-                      </p>
-                      <p className="mt-1 text-[11px] text-slate-400">
-                        {incident.time}
-                      </p>
-                      <p className="mt-2 text-[10px] font-semibold uppercase text-slate-400">
-                        {incident.severity}
-                      </p>
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </CardContent>
           </Card>
@@ -303,7 +352,7 @@ export default function Overview() {
 
         <footer className="flex justify-between border-t border-slate-200 pt-5 text-xs text-slate-400">
           <span>SignalSentry · Network Intelligence Platform</span>
-          <span>Dashboard Preview</span>
+          <span>Live monitoring data</span>
         </footer>
       </div>
     </DashboardLayout>
