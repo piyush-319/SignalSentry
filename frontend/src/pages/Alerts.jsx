@@ -100,13 +100,21 @@ export default function Alerts() {
   }
 }, [])
 
-   useEffect(() => {
-    const runLoaders = async () => {
-      await Promise.all([loadAlerts(), loadCorrelations()])
-    }
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadAlerts()
+    }, 0)
 
-    runLoaders()
-  }, [loadAlerts, loadCorrelations])
+    return () => clearTimeout(timer)
+  }, [loadAlerts])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadCorrelations()
+    }, 0)
+
+    return () => clearTimeout(timer)
+  }, [loadCorrelations])
 
   const handleResolve = async (alertId) => {
     setResolvingId(alertId)
