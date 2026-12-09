@@ -1,19 +1,21 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import DashboardLayout from '@/components/layout/DashboardLayout'
-import Overview from '@/pages/Overview'
-import NetworkDevices from '@/pages/NetworkDevices'
-import LiveMonitoring from '@/pages/LiveMonitoring'
-import Applications from '@/pages/Applications'
-import ServerMonitoring from '@/pages/ServerMonitoring'
-import DevOps from '@/pages/DevOps'
-import Alerts from '@/pages/Alerts'
+
+const Overview = lazy(() => import('@/pages/Overview'))
+const NetworkDevices = lazy(() => import('@/pages/NetworkDevices'))
+const LiveMonitoring = lazy(() => import('@/pages/LiveMonitoring'))
+const Applications = lazy(() => import('@/pages/Applications'))
+const ServerMonitoring = lazy(() => import('@/pages/ServerMonitoring'))
+const DevOps = lazy(() => import('@/pages/DevOps'))
+const Alerts = lazy(() => import('@/pages/Alerts'))
+
 function PlaceholderPage() {
   const location = useLocation()
 
   const titles = {
     '/topology': 'Network Topology',
-    '/alerts': 'Alerts & Incidents',
     '/simulator': 'Network Simulator',
     '/settings': 'Settings',
   }
@@ -34,19 +36,27 @@ function PlaceholderPage() {
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Overview />} />
-      <Route path="/devices" element={<NetworkDevices />} />
-      <Route path="/monitoring" element={<LiveMonitoring />} />
-      <Route path="/applications" element={<Applications />} />
-      <Route path="/server" element={<ServerMonitoring />} />
-      <Route path="/topology" element={<PlaceholderPage />} />
-      <Route path="/simulator" element={<PlaceholderPage />} />
-      <Route path="/settings" element={<PlaceholderPage />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-      <Route path="/alerts" element={<Alerts />} />
-      <Route path="/devops" element={<DevOps />} />
-    </Routes>
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
+          Loading SignalSentry...
+        </div>
+      }
+    >
+      <Routes>
+        <Route path="/" element={<Overview />} />
+        <Route path="/devices" element={<NetworkDevices />} />
+        <Route path="/monitoring" element={<LiveMonitoring />} />
+        <Route path="/applications" element={<Applications />} />
+        <Route path="/server" element={<ServerMonitoring />} />
+        <Route path="/alerts" element={<Alerts />} />
+        <Route path="/devops" element={<DevOps />} />
+        <Route path="/topology" element={<PlaceholderPage />} />
+        <Route path="/simulator" element={<PlaceholderPage />} />
+        <Route path="/settings" element={<PlaceholderPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   )
 }
 
