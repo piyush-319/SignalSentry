@@ -26,21 +26,22 @@ const initialForm = {
 
 export default function NetworkDevices() {
   const queryClient = useQueryClient()
-  const { data: devices = [], isLoading, isError, error, refetch } = useDevices()
+  const { data: devices = [], isLoading, isError, error, isFetching, refetch } = useDevices()
 
   const [search, setSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState(initialForm)
   const [formError, setFormError] = useState('')
+  const [deleteError, setDeleteError] = useState('')
 
   const refreshDevices = () =>
     queryClient.invalidateQueries({ queryKey: ['devices'] })
 
   const createMutation = useMutation({
     mutationFn: createDevice,
-    onSuccess: () => {
-      refreshDevices()
+    onSuccess: async () => {
+      await refreshDevices()
       closeForm()
     },
     onError: (err) => {
@@ -50,8 +51,8 @@ export default function NetworkDevices() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => updateDevice(id, data),
-    onSuccess: () => {
-      refreshDevices()
+    onSuccess: async () => {
+      await refreshDevices()
       closeForm()
     },
     onError: (err) => {
@@ -62,6 +63,9 @@ export default function NetworkDevices() {
   const deleteMutation = useMutation({
     mutationFn: deleteDevice,
     onSuccess: refreshDevices,
+    onError: (err) => {
+      setDeleteError(err.response?.data?.detail || err.message || 'Unable to delete device.')
+    },
   })
 
   const closeForm = () => {
@@ -110,6 +114,7 @@ export default function NetworkDevices() {
   }
 
   const handleDelete = (device) => {
+    setDeleteError('')
     if (window.confirm(`Delete device "${device.name}"?`)) {
       deleteMutation.mutate(device.id)
     }
@@ -211,14 +216,21 @@ export default function NetworkDevices() {
 
               <button
                 onClick={() => refetch()}
+                disabled={isFetching}
                 className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
                 title="Refresh devices"
               >
-                <RefreshCw size={18} />
+                <RefreshCw size={18} className={isFetching ? 'animate-spin' : ''} />
               </button>
             </div>
 
           </div>
+
+          {deleteError && (
+            <div className="mx-5 mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {deleteError}
+            </div>
+          )}
 
           {isLoading ? (
             <div className="flex items-center justify-center gap-2 p-12 text-slate-500">
@@ -227,7 +239,7 @@ export default function NetworkDevices() {
             </div>
           ) : isError ? (
             <div className="p-8 text-center text-sm text-red-600">
-              Failed to load devices: {error?.message}
+              Failed to load devices: {error?.response?.data?.detail || error?.message || 'Please try again.'}
             </div>
           ) : filteredDevices.length === 0 ? (
             <div className="p-12 text-center">
