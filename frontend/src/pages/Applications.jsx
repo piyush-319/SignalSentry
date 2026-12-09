@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import {
   Plus, Search, Pencil, Trash2, RefreshCw,
-  Globe, Activity, X, CheckCircle2, XCircle,
-  Loader2, Clock, ExternalLink, Play, History,
+  Globe, X, CheckCircle2, XCircle,
+  Loader2, ExternalLink, Play, History,
 } from 'lucide-react'
 
 import DashboardLayout from '@/components/layout/DashboardLayout'

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Plus, Search, Pencil, Trash2, RefreshCw,
-  Monitor, Router, Server, X, CheckCircle2,
+  Monitor, X, CheckCircle2,
   XCircle, Loader2
 } from 'lucide-react'
 

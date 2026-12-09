@@ -54,10 +54,6 @@ export default function LiveMonitoring() {
 
   const latest = history[0]
 
-  const averageLatency = history.length
-    ? history.reduce((sum, item) => sum + (item.latency_ms ?? 0), 0) /
-      history.filter((item) => item.latency_ms !== null).length
-    : null
 
   const onlineCount = history.filter(
     (item) => item.status === 'online'
