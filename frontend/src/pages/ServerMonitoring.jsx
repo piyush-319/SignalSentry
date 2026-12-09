@@ -71,6 +71,7 @@ export default function ServerMonitoring() {
     data: latest,
     isLoading,
     isError,
+    error: latestError,
     refetch: refreshLatest,
     isFetching,
   } = useLatestServerMetrics()
@@ -79,6 +80,8 @@ export default function ServerMonitoring() {
     data: history = [],
     isLoading: historyLoading,
     isError: historyError,
+    error: historyQueryError,
+    isFetching: historyFetching,
     refetch: refreshHistory,
   } = useServerHistory(50)
 
@@ -118,11 +121,11 @@ export default function ServerMonitoring() {
           <div className="flex flex-wrap gap-2">
             <button
               onClick={handleRefresh}
-              disabled={isFetching}
+              disabled={isFetching || historyFetching}
               className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               <RefreshCw
-                className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`}
+                className={`h-4 w-4 ${isFetching || historyFetching ? 'animate-spin' : ''}`}
               />
               Refresh
             </button>
@@ -145,13 +148,13 @@ export default function ServerMonitoring() {
         {/* Error messages */}
         {isError && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            Unable to load server metrics. Check the backend connection.
+            {latestError?.response?.data?.detail || latestError?.message || 'Unable to load server metrics. Check the backend connection.'}
           </div>
         )}
 
         {checkMutation.isError && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            Server check failed. Please try again.
+            {checkMutation.error?.response?.data?.detail || checkMutation.error?.message || 'Server check failed. Please try again.'}
           </div>
         )}
 
@@ -352,7 +355,7 @@ export default function ServerMonitoring() {
 
               {historyError ? (
                 <p className="py-6 text-center text-sm text-red-600">
-                  Unable to load server history.
+                  {historyQueryError?.response?.data?.detail || historyQueryError?.message || 'Unable to load server history.'}
                 </p>
               ) : historyLoading ? (
                 <p className="py-6 text-center text-sm text-slate-500">
