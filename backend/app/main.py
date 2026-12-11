@@ -6,6 +6,7 @@ from app.api.applications import router as applications_router
 from app.api.server import router as server_router
 from app.api.alerts import router as alerts_router
 from app.api.devops import router as devops_router
+from app.api.topology import router as topology_router
 app = FastAPI(
     title="SignalSentry API",
     description="Telecom Network Monitoring and DevOps Platform",
@@ -17,6 +18,7 @@ app.include_router(applications_router)
 app.include_router(server_router)
 app.include_router(alerts_router)
 app.include_router(devops_router)
+app.include_router(topology_router)
 
 @app.get("/")
 def root():

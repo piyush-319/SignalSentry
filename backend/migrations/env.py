@@ -1,5 +1,9 @@
 from logging.config import fileConfig
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[2] / "database" / ".env")
 
 from sqlalchemy import engine_from_config, pool
 from sqlalchemy.engine import URL

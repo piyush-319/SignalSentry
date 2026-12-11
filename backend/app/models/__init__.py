@@ -28,4 +28,8 @@ __all__ = [
     "Application",
     "ApplicationMeasurement",
     "ServerMeasurement",
+    "TopologyNodePosition",
+    "TopologyConnection",
 ]
+
+from app.models.topology import TopologyConnection, TopologyNodePosition

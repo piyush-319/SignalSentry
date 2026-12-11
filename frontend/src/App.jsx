@@ -10,6 +10,7 @@ const Applications = lazy(() => import('@/pages/Applications'))
 const ServerMonitoring = lazy(() => import('@/pages/ServerMonitoring'))
 const DevOps = lazy(() => import('@/pages/DevOps'))
 const Alerts = lazy(() => import('@/pages/Alerts'))
+const NetworkTopology = lazy(() => import('@/pages/NetworkTopology'))
 
 function PlaceholderPage() {
   const location = useLocation()
@@ -51,7 +52,7 @@ function App() {
         <Route path="/server" element={<ServerMonitoring />} />
         <Route path="/alerts" element={<Alerts />} />
         <Route path="/devops" element={<DevOps />} />
-        <Route path="/topology" element={<PlaceholderPage />} />
+        <Route path="/topology" element={<NetworkTopology />} />
         <Route path="/simulator" element={<PlaceholderPage />} />
         <Route path="/settings" element={<PlaceholderPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
