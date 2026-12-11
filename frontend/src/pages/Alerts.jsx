@@ -220,6 +220,65 @@ export default function Alerts() {
                     </p>
                   </div>
 
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-lg border border-slate-200 p-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Correlation Confidence
+                      </p>
+                      <p className="mt-1 text-2xl font-semibold text-violet-700">
+                        {group.confidence_score ?? "—"}{group.confidence_score != null ? "%" : ""}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Rule-based estimate, not a statistical probability
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 p-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Correlation Basis
+                      </p>
+                      <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-slate-600">
+                        {(group.correlation_basis ?? []).map((basis, i) => (
+                          <li key={i}>{basis}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  {(group.impacted_devices?.length > 0 ||
+                    group.impacted_applications?.length > 0) && (
+                    <div className="mt-4">
+                      <p className="mb-2 text-sm font-semibold text-slate-700">
+                        Impacted Assets
+                      </p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {group.impacted_devices?.length > 0 && (
+                          <div className="rounded-lg bg-slate-50 p-3">
+                            <p className="mb-2 text-xs font-semibold uppercase text-slate-500">
+                              Network Devices
+                            </p>
+                            {group.impacted_devices.map((device) => (
+                              <p key={device.id} className="text-sm text-slate-700">
+                                {device.name} <span className="text-xs text-slate-400">({device.ip_address})</span>
+                              </p>
+                            ))}
+                          </div>
+                        )}
+                        {group.impacted_applications?.length > 0 && (
+                          <div className="rounded-lg bg-slate-50 p-3">
+                            <p className="mb-2 text-xs font-semibold uppercase text-slate-500">
+                              Applications
+                            </p>
+                            {group.impacted_applications.map((application) => (
+                              <p key={application.id} className="text-sm text-slate-700">
+                                {application.name}
+                              </p>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {group.troubleshooting_suggestions?.length > 0 && (
                     <div className="mt-4">
                       <p className="mb-2 text-sm font-semibold text-slate-700">
