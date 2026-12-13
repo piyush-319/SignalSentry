@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 
 import DashboardLayout from '@/components/layout/DashboardLayout'
+
 
 const Overview = lazy(() => import('@/pages/Overview'))
 const NetworkDevices = lazy(() => import('@/pages/NetworkDevices'))
@@ -12,24 +13,16 @@ const DevOps = lazy(() => import('@/pages/DevOps'))
 const Alerts = lazy(() => import('@/pages/Alerts'))
 const NetworkTopology = lazy(() => import('@/pages/NetworkTopology'))
 
+const Settings = lazy(() => import('@/pages/Settings'))
+
 function PlaceholderPage() {
-  const location = useLocation()
-
-  const titles = {
-    '/topology': 'Network Topology',
-    '/simulator': 'Network Simulator',
-    '/settings': 'Settings',
-  }
-
   return (
     <DashboardLayout>
       <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h2 className="text-xl font-bold text-slate-800">
-          {titles[location.pathname]}
-        </h2>
-        <p className="mt-2 text-sm text-slate-500">
-          This module is under development.
-        </p>
+      <h2 className="text-xl font-bold text-slate-800">Network Simulator</h2>
+      <p className="mt-2 text-sm text-slate-500">
+        This module is under development.
+      </p>
       </div>
     </DashboardLayout>
   )
@@ -54,7 +47,7 @@ function App() {
         <Route path="/devops" element={<DevOps />} />
         <Route path="/topology" element={<NetworkTopology />} />
         <Route path="/simulator" element={<PlaceholderPage />} />
-        <Route path="/settings" element={<PlaceholderPage />} />
+        <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

@@ -8,7 +8,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import NotificationRecipient
+from app.models import NotificationRecipient, NotificationSetting
 
 
 def build_notification_message(event: dict) -> tuple[str, str]:
@@ -62,8 +62,7 @@ def send_email_notification(
         smtp_password,
         sender_email,
     ]):
-        print("Email notification skipped: SMTP configuration missing.")
-        return
+        raise RuntimeError("SMTP configuration is missing.")
 
     message = EmailMessage()
     message["Subject"] = subject
@@ -102,8 +101,7 @@ def send_telegram_notification(
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
 
     if not bot_token:
-        print("Telegram notification skipped: bot token missing.")
-        return
+        raise RuntimeError("Telegram bot token is missing.")
 
     url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
 
@@ -124,11 +122,26 @@ def send_incident_notification(
     event: dict,
 ) -> None:
     """
-    Send an incident event to all active email and Telegram recipients.
+    Send incident notifications according to persistent channel settings.
     Notification failures do not affect incident database records.
     """
 
     try:
+        settings = db.get(NotificationSetting, 1)
+
+        # Preserve the existing behavior if settings are not initialized.
+        master_enabled = settings.master_enabled if settings else True
+        email_enabled = settings.email_enabled if settings else True
+        telegram_enabled = settings.telegram_enabled if settings else True
+
+        if not master_enabled:
+            print("Notifications disabled globally.")
+            return
+
+        if not email_enabled and not telegram_enabled:
+            print("All notification channels are disabled.")
+            return
+
         recipients = db.scalars(
             select(NotificationRecipient).where(
                 NotificationRecipient.is_active.is_(True)
@@ -142,7 +155,7 @@ def send_incident_notification(
         subject, body = build_notification_message(event)
 
         for recipient in recipients:
-            if recipient.email:
+            if email_enabled and recipient.email:
                 try:
                     send_email_notification(
                         recipient.email,
@@ -155,7 +168,7 @@ def send_incident_notification(
                 except Exception as exc:
                     print(f"Email notification failed: {exc}")
 
-            if recipient.telegram_chat_id:
+            if telegram_enabled and recipient.telegram_chat_id:
                 try:
                     send_telegram_notification(
                         recipient.telegram_chat_id,
