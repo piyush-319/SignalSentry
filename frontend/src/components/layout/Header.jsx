@@ -1,7 +1,6 @@
 import { useLocation } from 'react-router-dom'
 import {
   Search,
-  Bell,
   Sun,
   Moon,
   Monitor,
@@ -10,6 +9,7 @@ import {
   Check,
 } from 'lucide-react'
 import { useTheme } from '@/context/useTheme'
+import NotificationCenter from './NotificationCenter'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -111,14 +111,7 @@ export default function Header() {
         </DropdownMenu>
 
         {/* Notifications */}
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-violet-600"
-        >
-          <Bell size={19} />
-          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border-2 border-white bg-violet-600" />
-        </button>
+        <NotificationCenter />
 
         {/* Profile */}
         <div className="flex cursor-pointer items-center gap-2 border-l border-slate-200 pl-5">

@@ -19,3 +19,25 @@ export const getAlertCorrelations = async () => {
   const response = await api.get('/alerts/correlations')
   return response.data
 }
+
+export const getNotifications = async (limit = 10) => {
+  const response = await api.get('/alerts/notifications', {
+    params: { limit },
+  })
+  return response.data
+}
+
+export const getUnreadNotificationCount = async () => {
+  const response = await api.get('/alerts/notifications/unread-count')
+  return response.data
+}
+
+export const markNotificationRead = async (alertId) => {
+  const response = await api.patch(`/alerts/notifications/${alertId}/read`)
+  return response.data
+}
+
+export const markAllNotificationsRead = async () => {
+  const response = await api.patch('/alerts/notifications/read-all')
+  return response.data
+}

@@ -9,6 +9,7 @@ from app.models.maintenance import MaintenanceSchedule
 from app.models.audit_log import AuditLog
 from app.models.notification_recipient import NotificationRecipient
 from app.models.notification_setting import NotificationSetting
+from app.models.notification_read import NotificationRead
 from app.models.monitoring_config import MonitoringConfig
 from app.models.application import Application
 from app.models.application_measurement import ApplicationMeasurement
@@ -26,6 +27,7 @@ __all__ = [
     "AuditLog",
     "NotificationRecipient",
     "NotificationSetting",
+    "NotificationRead",
     "MonitoringConfig",
     "Application",
     "ApplicationMeasurement",
