@@ -3,23 +3,48 @@ import {
   Search,
   Bell,
   Sun,
+  Moon,
+  Monitor,
   ChevronDown,
   Command,
+  Check,
 } from 'lucide-react'
+import { useTheme } from '@/context/useTheme'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from '@/components/ui/dropdown-menu'
 
 const pageTitles = {
   '/': 'Overview Dashboard',
   '/devices': 'Network Devices',
   '/topology': 'Network Topology',
   '/monitoring': 'Live Monitoring',
+  '/applications': 'Applications',
+  '/server': 'Server Monitoring',
+  '/devops': 'DevOps',
   '/alerts': 'Alerts & Incidents',
   '/simulator': 'Network Simulator',
   '/settings': 'Settings',
 }
 
+const themeOptions = [
+  { value: 'hybrid', label: 'Hybrid', description: 'Dark sidebar, light workspace', icon: Monitor },
+  { value: 'dark', label: 'Full Dark', description: 'Dark workspace and sidebar', icon: Moon },
+  { value: 'light', label: 'Full Light', description: 'Light workspace and sidebar', icon: Sun },
+]
+
 export default function Header() {
   const location = useLocation()
   const title = pageTitles[location.pathname] || 'SignalSentry'
+  const { theme, setTheme } = useTheme()
+
+  const ActiveThemeIcon =
+    themeOptions.find((option) => option.value === theme)?.icon || Monitor
 
   return (
     <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-slate-200 bg-white/95 px-8 backdrop-blur">
@@ -46,14 +71,44 @@ export default function Header() {
           </span>
         </div>
 
-        {/* Theme placeholder */}
-        <button
-          type="button"
-          aria-label="Theme settings"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-violet-600"
-        >
-          <Sun size={19} />
-        </button>
+        {/* Appearance */}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-violet-600"
+            aria-label="Appearance settings"
+            title="Appearance"
+          >
+            <ActiveThemeIcon size={19} />
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+              <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+              {themeOptions.map((option) => {
+                const Icon = option.icon
+
+                return (
+                  <DropdownMenuRadioItem
+                    key={option.value}
+                    value={option.value}
+                    className="min-h-12 py-2 pr-8"
+                  >
+                    <Icon size={17} className="mr-2 text-muted-foreground" />
+                    <span className="flex flex-1 flex-col gap-0.5">
+                      <span className="font-medium">{option.label}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {option.description}
+                      </span>
+                    </span>
+                    {theme === option.value && (
+                      <Check size={16} className="ml-auto text-violet-600" />
+                    )}
+                  </DropdownMenuRadioItem>
+                )
+              })}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {/* Notifications */}
         <button
